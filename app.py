@@ -136,7 +136,8 @@ def resolve_youtube(url):
 
     title = 'YouTube Video'
     author = 'YouTube'
-    thumbnail = f"https://i.ytimg.com/vi/{video_id}/maxresdefault.jpg" if video_id else None
+    # Always prioritize hqdefault.jpg because maxresdefault.jpg returns a 120x90 3-dots placeholder on videos without 1080p thumbnail!
+    thumbnail = f"https://i.ytimg.com/vi/{video_id}/hqdefault.jpg" if video_id else None
 
     # 1. Fetch accurate metadata via YouTube oEmbed
     if video_id:
@@ -147,7 +148,8 @@ def resolve_youtube(url):
                 oe = resp.json()
                 title = oe.get('title') or title
                 author = oe.get('author_name') or author
-                thumbnail = oe.get('thumbnail_url') or thumbnail
+                if oe.get('thumbnail_url'):
+                    thumbnail = oe.get('thumbnail_url')
         except Exception as e:
             print('oEmbed error:', e)
 
@@ -170,8 +172,9 @@ def resolve_youtube(url):
             if info:
                 title = info.get('title') or title
                 author = info.get('uploader') or author
-                if info.get('thumbnail'):
-                    thumbnail = info.get('thumbnail')
+                t = info.get('thumbnail')
+                if t and 'maxresdefault' not in t:
+                    thumbnail = t
 
                 formats = info.get('formats') or []
                 seen_q = set()
@@ -486,6 +489,25 @@ def api_download():
         return 'URL tidak ditemukan', 400
     
     return redirect(media_url, code=302)
+
+@app.route('/api/proxy-thumb')
+def proxy_thumb():
+    """Stream small thumbnail to bypass strict client referrer / CORS policies"""
+    img_url = request.args.get('url')
+    if not img_url:
+        return redirect('/static/logo_red.png', code=302)
+    try:
+        headers = {
+            'User-Agent': 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/120.0.0.0 Safari/537.36',
+            'Accept': 'image/avif,image/webp,image/apng,image/svg+xml,image/*,*/*;q=0.8'
+        }
+        resp = requests.get(img_url, headers=headers, timeout=6, stream=True)
+        if resp.status_code == 200:
+            content_type = resp.headers.get('Content-Type', 'image/jpeg')
+            return Response(resp.iter_content(chunk_size=16384), content_type=content_type)
+    except Exception as e:
+        print('Proxy thumb error:', e)
+    return redirect(img_url, code=302)
 
 if __name__ == '__main__':
     port = int(os.environ.get('PORT', 5000))
