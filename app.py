@@ -124,13 +124,16 @@ def resolve_tiktok_tikwm(url):
     return None
 
 def resolve_with_ytdlp(url, platform):
-    """Universal resolver using yt-dlp with full Carousel & Photo support"""
+    """Universal resolver using yt-dlp with full Carousel, Photo, & Video support"""
     ydl_opts = {
         'quiet': True,
         'no_warnings': True,
         'skip_download': True,
         'no_color': True,
-        'extract_flat': False
+        'extract_flat': 'in_playlist',
+        'ignoreerrors': True,
+        'ignore_no_formats_error': True,
+        'allow_unplayable_formats': True
     }
     if os.path.exists(COOKIES_FILE):
         ydl_opts['cookiefile'] = COOKIES_FILE
@@ -157,24 +160,26 @@ def resolve_with_ytdlp(url, platform):
                 entry_url = entry.get('url')
                 entry_ext = entry.get('ext') or 'jpg'
                 entry_thumb = entry.get('thumbnail')
+                if not entry_thumb and entry.get('thumbnails'):
+                    entry_thumb = entry.get('thumbnails')[-1].get('url')
                 
                 # Check formats in entry
                 entry_formats = entry.get('formats') or []
                 if not entry_url and entry_formats:
-                    # Pick best format
                     best_f = entry_formats[-1]
-                    entry_url = best_f.get('url')
-                    entry_ext = best_f.get('ext') or entry_ext
+                    if best_f.get('url'):
+                        entry_url = best_f.get('url')
+                        entry_ext = best_f.get('ext') or entry_ext
                 
                 if not entry_url:
                     entry_url = entry_thumb
 
                 if entry_url:
-                    is_vid = entry_ext in ['mp4', 'webm', 'mov']
+                    is_vid = entry_ext in ['mp4', 'webm', 'mov'] and entry.get('vcodec') != 'none'
                     label = f"Item #{idx + 1} ({'Video MP4' if is_vid else 'Foto HD'})"
                     downloads.append({
                         'label': label,
-                        'quality': 'HD' if is_vid else 'Original',
+                        'quality': 'HD Video' if is_vid else 'HD Photo',
                         'ext': entry_ext if is_vid else 'jpg',
                         'url': entry_url
                     })
@@ -196,35 +201,34 @@ def resolve_with_ytdlp(url, platform):
                     'images': images
                 }
 
-        # 2. HANDLE SINGLE PHOTO / IMAGE
+        # 2. HANDLE SINGLE PHOTO / POST WITHOUT VIDEO
         formats = info.get('formats') or []
-        is_single_image = False
-        img_url = None
+        video_formats = [f for f in formats if f.get('vcodec') != 'none' and f.get('url')]
 
-        if info.get('ext') in ['jpg', 'jpeg', 'png', 'webp']:
-            is_single_image = True
-            img_url = info.get('url') or thumbnail
-        elif not formats or (len(formats) <= 1 and not formats[0].get('vcodec')):
-            is_single_image = True
-            img_url = info.get('url') or (formats and formats[0].get('url')) or thumbnail
-
-        if is_single_image and img_url:
-            return {
-                'success': True,
-                'platform': platform,
-                'title': title,
-                'author': author,
-                'thumbnail': img_url,
-                'duration': 0,
-                'type': 'image',
-                'downloads': [{
-                    'label': 'Download Foto HD (Kualitas Asli)',
-                    'quality': 'Original HD',
-                    'ext': 'jpg',
-                    'url': img_url
-                }],
-                'images': [img_url]
-            }
+        if not video_formats or info.get('ext') in ['jpg', 'jpeg', 'png', 'webp']:
+            best_img = info.get('url')
+            if not best_img and info.get('thumbnails'):
+                best_img = info.get('thumbnails')[-1].get('url')
+            if not best_img:
+                best_img = thumbnail
+            
+            if best_img:
+                return {
+                    'success': True,
+                    'platform': platform,
+                    'title': title,
+                    'author': author,
+                    'thumbnail': best_img,
+                    'duration': 0,
+                    'type': 'image',
+                    'downloads': [{
+                        'label': 'Download Foto HD (Kualitas Asli)',
+                        'quality': 'Original HD',
+                        'ext': 'jpg',
+                        'url': best_img
+                    }],
+                    'images': [best_img]
+                }
 
         # 3. HANDLE REGULAR VIDEO
         downloads = []
@@ -329,7 +333,6 @@ def api_download():
     if not media_url:
         return 'URL tidak ditemukan', 400
     
-    # Direct 302 redirect to the media CDN so browser downloads directly with full speed
     return redirect(media_url, code=302)
 
 if __name__ == '__main__':
