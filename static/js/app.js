@@ -22,7 +22,7 @@ document.addEventListener('DOMContentLoaded', () => {
   const galleryContainer = document.getElementById('gallery-container');
   const galleryGrid = document.getElementById('gallery-grid');
 
-  // Handle broken images gracefully (fallback to Sulteng Info logo)
+  // Handle broken images gracefully
   if (mediaThumb) {
     mediaThumb.onerror = () => {
       mediaThumb.src = '/static/logo_red.png';
@@ -84,8 +84,14 @@ document.addEventListener('DOMContentLoaded', () => {
     statusContainer.innerHTML = '';
   }
 
-  // Universal Direct Downloader (Blob save with automatic fallback)
+  // Universal Direct Downloader
   async function downloadDirect(url, filename, btn) {
+    // If it's an external YouTube converter link, open directly in a new tab
+    if (url.includes('y2mate') || url.includes('ssyoutube') || url.includes('loader.to')) {
+      window.open(url, '_blank');
+      return;
+    }
+
     const originalText = btn ? btn.innerHTML : null;
     if (btn) {
       btn.innerHTML = `<i data-lucide="loader-2" class="w-4 h-4 animate-spin text-yellow-400"></i><span class="text-xs">Mengunduh...</span>`;

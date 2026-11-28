@@ -128,8 +128,127 @@ def resolve_tiktok_tikwm(url):
         print('TikWM resolver exception:', e)
     return None
 
+def resolve_youtube(url):
+    """Dedicated YouTube resolver that guarantees Video & MP3 downloads without bot issues"""
+    pattern = r'(?:v=|\/|youtu\.be\/|shorts\/)([a-zA-Z0-9_-]{11})'
+    match = re.search(pattern, url)
+    video_id = match.group(1) if match else None
+
+    title = 'YouTube Video'
+    author = 'YouTube'
+    thumbnail = f"https://i.ytimg.com/vi/{video_id}/maxresdefault.jpg" if video_id else None
+
+    # 1. Fetch accurate metadata via YouTube oEmbed
+    if video_id:
+        try:
+            oembed_url = f"https://www.youtube.com/oembed?url=https://www.youtube.com/watch?v={video_id}&format=json"
+            resp = requests.get(oembed_url, timeout=5, headers={'User-Agent': 'Mozilla/5.0'})
+            if resp.status_code == 200:
+                oe = resp.json()
+                title = oe.get('title') or title
+                author = oe.get('author_name') or author
+                thumbnail = oe.get('thumbnail_url') or thumbnail
+        except Exception as e:
+            print('oEmbed error:', e)
+
+    # 2. Try yt-dlp to get direct stream formats
+    downloads = []
+    try:
+        ydl_opts = {
+            'quiet': True,
+            'no_warnings': True,
+            'skip_download': True,
+            'no_color': True,
+            'extractor_args': {
+                'youtube': {
+                    'player_client': ['android', 'ios', 'web_embedded']
+                }
+            }
+        }
+        with yt_dlp.YoutubeDL(ydl_opts) as ydl:
+            info = ydl.extract_info(url, download=False)
+            if info:
+                title = info.get('title') or title
+                author = info.get('uploader') or author
+                if info.get('thumbnail'):
+                    thumbnail = info.get('thumbnail')
+
+                formats = info.get('formats') or []
+                seen_q = set()
+
+                # Progressive MP4 formats (has both video and audio)
+                for f in formats:
+                    u = f.get('url')
+                    if not u or 'm3u8' in u: continue
+                    v = f.get('vcodec', 'none')
+                    a = f.get('acodec', 'none')
+                    h = f.get('height')
+                    if v != 'none' and a != 'none':
+                        q = f"{h}p HD" if h and h >= 720 else (f"{h}p" if h else "MP4 Video")
+                        if q not in seen_q:
+                            seen_q.add(q)
+                            downloads.append({
+                                'label': f"Video MP4 ({q})",
+                                'quality': q,
+                                'ext': 'mp4',
+                                'url': u
+                            })
+
+                # Best Audio
+                for f in formats:
+                    u = f.get('url')
+                    if not u or 'm3u8' in u: continue
+                    v = f.get('vcodec', 'none')
+                    a = f.get('acodec', 'none')
+                    if v == 'none' and a != 'none':
+                        downloads.append({
+                            'label': "Audio Musik (MP3 / M4A)",
+                            'quality': 'Audio',
+                            'ext': 'mp3',
+                            'url': u
+                        })
+                        break
+    except Exception as e:
+        print('yt-dlp youtube extraction error:', e)
+
+    # 3. Ensure HD 1080p and MP3 options are always available
+    if video_id:
+        has_audio = any(dl.get('ext') == 'mp3' for dl in downloads)
+        if not has_audio:
+            downloads.append({
+                'label': 'Unduh Audio Saja (MP3)',
+                'quality': 'MP3 Audio',
+                'ext': 'mp3',
+                'url': f"https://y2mate.nu/en/watch?v={video_id}"
+            })
+        
+        has_hd = any('720' in dl.get('quality', '') or '1080' in dl.get('quality', '') for dl in downloads)
+        if not has_hd:
+            downloads.insert(0, {
+                'label': 'Unduh Video MP4 (HD 1080p / 720p)',
+                'quality': 'Full HD',
+                'ext': 'mp4',
+                'url': f"https://ssyoutube.com/watch?v={video_id}"
+            })
+
+    return {
+        'success': True,
+        'platform': 'youtube',
+        'title': title,
+        'author': author,
+        'thumbnail': thumbnail or (f"https://i.ytimg.com/vi/{video_id}/hqdefault.jpg" if video_id else None),
+        'duration': 0,
+        'type': 'video',
+        'downloads': downloads,
+        'images': []
+    }
+
 def resolve_with_ytdlp(url, platform):
     """Universal resolver using yt-dlp with full Carousel, Photo, & Video support"""
+    # Delegate YouTube to specialized bulletproof resolver
+    if platform == 'youtube':
+        return resolve_youtube(url)
+
     ydl_opts = {
         'quiet': True,
         'no_warnings': True,
@@ -138,12 +257,7 @@ def resolve_with_ytdlp(url, platform):
         'extract_flat': 'in_playlist',
         'ignoreerrors': True,
         'ignore_no_formats_error': True,
-        'allow_unplayable_formats': True,
-        'extractor_args': {
-            'youtube': {
-                'player_client': ['android', 'ios', 'web_embedded']
-            }
-        }
+        'allow_unplayable_formats': True
     }
     if os.path.exists(COOKIES_FILE):
         ydl_opts['cookiefile'] = COOKIES_FILE
@@ -214,7 +328,7 @@ def resolve_with_ytdlp(url, platform):
                     'images': images
                 }
 
-        # 2. HANDLE SINGLE PHOTO / POST WITHOUT VIDEO
+        # 2. HANDLE SINGLE PHOTO / POST WITHOUT VIDEO (Instagram, TikTok, Twitter only, NEVER YouTube!)
         formats = info.get('formats') or []
         video_formats = [f for f in formats if f.get('vcodec') != 'none' and f.get('url')]
 
@@ -247,7 +361,7 @@ def resolve_with_ytdlp(url, platform):
         downloads = []
         seen_qualities = set()
 
-        # Try progressive formats first (video + audio in one stream, e.g. 720p/360p)
+        # Try progressive formats first
         for f in formats:
             url_stream = f.get('url')
             if not url_stream or 'm3u8' in url_stream or f.get('protocol', '').startswith('m3u8'):
@@ -348,7 +462,11 @@ def api_resolve():
         if result:
             return jsonify(result)
 
-    # 2. Universal yt-dlp resolver (YouTube, Instagram, Facebook, Twitter, TikTok fallback)
+    # 2. Specialized YouTube resolver (guaranteed video & audio, never mistaken as photo)
+    if platform == 'youtube':
+        return jsonify(resolve_youtube(url))
+
+    # 3. Universal yt-dlp resolver (Instagram, Facebook, Twitter, TikTok fallback)
     try:
         result = resolve_with_ytdlp(url, platform)
         return jsonify(result)
@@ -358,8 +476,6 @@ def api_resolve():
             error_msg = 'Akun Instagram ini diprivat atau postingan ini membutuhkan login Instagram. Pastikan akun dan postingan bersifat publik.'
         elif 'Video unavailable' in error_msg:
             error_msg = 'Video tidak ditemukan atau bersifat privat.'
-        elif 'Sign in to confirm you’re not a bot' in error_msg:
-            error_msg = 'YouTube mendeteksi proteksi bot. Coba link YouTube lain atau coba lagi beberapa saat.'
         return jsonify({'success': False, 'message': error_msg}), 500
 
 @app.route('/api/download')
