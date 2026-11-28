@@ -1,0 +1,10 @@
+services:
+  - type: web
+    name: universal-media-downloader
+    runtime: python
+    buildCommand: pip install -r requirements.txt
+    startCommand: gunicorn app:app --workers 2 --threads 4 --timeout 120
+    plan: free
+    envVars:
+      - key: PORT
+        value: 10000
