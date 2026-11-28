@@ -149,7 +149,7 @@ document.addEventListener('DOMContentLoaded', () => {
         // Use backend stream proxy to guarantee instant file download
         btn.href = `/api/download?url=${encodedUrl}&title=${encodedTitle}&ext=${ext}`;
         btn.target = '_blank';
-        btn.className = 'flex items-center justify-between px-4 py-3 rounded-xl bg-slate-950 border border-slate-800 hover:border-purple-500/60 hover:bg-purple-950/20 text-slate-100 font-medium text-xs md:text-sm transition group shadow-sm';
+        btn.className = 'flex items-center justify-between px-4 py-3 rounded-xl bg-slate-950 border border-slate-800 hover:border-red-500/60 hover:bg-red-950/20 text-slate-100 font-medium text-xs md:text-sm transition group shadow-sm';
         
         let iconName = 'video';
         if (dl.ext === 'mp3' || dl.ext === 'm4a') {
@@ -160,7 +160,7 @@ document.addEventListener('DOMContentLoaded', () => {
 
         btn.innerHTML = `
           <div class="flex items-center gap-2.5">
-            <div class="w-7 h-7 rounded-lg bg-slate-900 flex items-center justify-center text-purple-400 group-hover:bg-purple-600 group-hover:text-white transition">
+            <div class="w-7 h-7 rounded-lg bg-slate-900 flex items-center justify-center text-orange-400 group-hover:bg-gradient-to-r group-hover:from-red-600 group-hover:to-orange-500 group-hover:text-white transition">
               <i data-lucide="${iconName}" class="w-4 h-4"></i>
             </div>
             <div class="text-left">
@@ -168,7 +168,7 @@ document.addEventListener('DOMContentLoaded', () => {
               <div class="text-[10px] text-slate-500 uppercase">${dl.quality} • ${ext}</div>
             </div>
           </div>
-          <i data-lucide="download" class="w-4 h-4 text-slate-400 group-hover:text-purple-400 transition"></i>
+          <i data-lucide="download" class="w-4 h-4 text-slate-400 group-hover:text-yellow-400 transition"></i>
         `;
         downloadButtonsContainer.appendChild(btn);
       });
@@ -189,7 +189,7 @@ document.addEventListener('DOMContentLoaded', () => {
         item.innerHTML = `
           <img src="${imgUrl}" alt="Photo ${index + 1}" class="w-full h-full object-cover transition duration-300 group-hover:scale-105" loading="lazy">
           <div class="absolute inset-0 bg-slate-950/60 opacity-0 group-hover:opacity-100 transition-opacity flex items-center justify-center p-2">
-            <a href="/api/download?url=${encodedUrl}&title=${encodedTitle}&ext=jpg" target="_blank" class="px-3 py-1.5 rounded-lg bg-purple-600 hover:bg-purple-500 text-white font-semibold text-xs flex items-center gap-1.5 shadow-lg">
+            <a href="/api/download?url=${encodedUrl}&title=${encodedTitle}&ext=jpg" target="_blank" class="px-3 py-1.5 rounded-lg bg-gradient-to-r from-red-600 to-orange-500 hover:from-red-500 hover:to-orange-400 text-white font-semibold text-xs flex items-center gap-1.5 shadow-lg">
               <i data-lucide="download" class="w-3.5 h-3.5"></i> Download
             </a>
           </div>

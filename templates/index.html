@@ -3,8 +3,10 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>MediaSaver — Download Video & Foto TikTok, YouTube, Instagram Gratis</title>
-  <meta name="description" content="Website pengunduh video dan foto gratis untuk TikTok tanpa watermark, YouTube HD & MP3, dan Instagram Reels/Foto. Cukup masukkan link!">
+  <title>SultengInfo Downloader — Download Video & Foto TikTok, YouTube, Instagram Gratis</title>
+  <meta name="description" content="SultengInfo Downloader: Website pengunduh video dan foto gratis untuk TikTok tanpa watermark, YouTube HD & MP3, dan Instagram Reels/Foto. Cukup masukkan link!">
+  <link rel="icon" type="image/png" href="/static/favicon.png">
+  
   <!-- Tailwind CSS CDN -->
   <script src="https://cdn.tailwindcss.com"></script>
   <!-- Lucide Icons -->
@@ -16,10 +18,9 @@
         extend: {
           colors: {
             brand: {
-              50: '#f5f3ff',
-              500: '#8b5cf6',
-              600: '#7c3aed',
-              700: '#6d28d9'
+              red: '#ef4444',
+              orange: '#f97316',
+              yellow: '#eab308'
             }
           }
         }
@@ -28,35 +29,36 @@
   </script>
   <style>
     @keyframes pulse-glow {
-      0%, 100% { opacity: 0.4; transform: scale(1); }
-      50% { opacity: 0.8; transform: scale(1.05); }
+      0%, 100% { opacity: 0.35; transform: scale(1); }
+      50% { opacity: 0.7; transform: scale(1.08); }
     }
     .glow-bg {
-      animation: pulse-glow 8s ease-in-out infinite;
+      animation: pulse-glow 7s ease-in-out infinite;
     }
   </style>
 </head>
-<body class="bg-slate-950 text-slate-100 min-h-screen flex flex-col font-sans selection:bg-purple-500 selection:text-white">
+<body class="bg-slate-950 text-slate-100 min-h-screen flex flex-col font-sans selection:bg-red-500 selection:text-white">
 
-  <!-- Glow Background Accents -->
+  <!-- Glow Background Accents (Merah & Kuning / Emas) -->
   <div class="fixed inset-0 pointer-events-none overflow-hidden z-0">
-    <div class="absolute -top-40 left-1/2 -translate-x-1/2 w-[600px] h-[350px] bg-gradient-to-tr from-purple-600/30 via-pink-600/20 to-indigo-600/30 blur-[120px] rounded-full glow-bg"></div>
-    <div class="absolute -bottom-40 right-10 w-[400px] h-[300px] bg-indigo-600/10 blur-[100px] rounded-full"></div>
+    <div class="absolute -top-40 left-1/2 -translate-x-1/2 w-[650px] h-[380px] bg-gradient-to-tr from-red-600/30 via-orange-600/25 to-yellow-500/25 blur-[130px] rounded-full glow-bg"></div>
+    <div class="absolute -bottom-40 right-10 w-[450px] h-[320px] bg-red-600/10 blur-[110px] rounded-full"></div>
   </div>
 
   <!-- Header -->
   <header class="relative z-10 border-b border-slate-800/80 backdrop-blur-md bg-slate-950/70 sticky top-0">
     <div class="max-w-6xl mx-auto px-4 h-16 flex items-center justify-between">
-      <a href="/" class="flex items-center gap-2.5 font-bold text-xl tracking-tight">
-        <div class="w-9 h-9 rounded-xl bg-gradient-to-tr from-purple-600 to-pink-500 flex items-center justify-center shadow-lg shadow-purple-500/25">
-          <i data-lucide="download-cloud" class="w-5 h-5 text-white"></i>
-        </div>
-        <span class="bg-gradient-to-r from-white via-slate-200 to-purple-300 bg-clip-text text-transparent">MediaSaver</span>
+      <a href="/" class="flex items-center gap-3">
+        <!-- Logo Sulteng Info -->
+        <img src="/static/logo_cropped.png" alt="SultengInfo Logo" class="h-9 w-auto object-contain">
+        <span class="hidden sm:inline-block font-extrabold text-lg tracking-tight bg-gradient-to-r from-red-500 via-orange-400 to-yellow-400 bg-clip-text text-transparent">
+          Downloader
+        </span>
       </a>
       
       <div class="flex items-center gap-3">
-        <span class="inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-xs font-medium bg-emerald-500/10 text-emerald-400 border border-emerald-500/20">
-          <span class="w-1.5 h-1.5 rounded-full bg-emerald-400 animate-pulse"></span> 100% Gratis & Live
+        <span class="inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-xs font-semibold bg-red-500/10 text-red-400 border border-red-500/20">
+          <span class="w-1.5 h-1.5 rounded-full bg-red-500 animate-pulse"></span> 100% Gratis & Live
         </span>
       </div>
     </div>
@@ -67,18 +69,20 @@
     
     <!-- Hero Title -->
     <div class="text-center space-y-4 mb-10">
-      <div class="inline-flex items-center gap-2 px-3.5 py-1.5 rounded-full bg-slate-900 border border-slate-800 text-xs text-purple-300">
-        <i data-lucide="sparkles" class="w-3.5 h-3.5 text-purple-400"></i>
-        <span>Unduh Video & Foto Tanpa Watermark</span>
+      <div class="inline-flex items-center gap-2 px-4 py-1.5 rounded-full bg-gradient-to-r from-red-950/80 via-orange-950/60 to-yellow-950/80 border border-red-500/30 text-xs font-semibold text-yellow-300 shadow-md shadow-red-950/50">
+        <i data-lucide="sparkles" class="w-3.5 h-3.5 text-yellow-400"></i>
+        <span>SultengInfo Media Downloader</span>
       </div>
-      <h1 class="text-3xl md:text-5xl font-extrabold tracking-tight leading-tight">
+      
+      <h1 class="text-3xl md:text-5xl font-black tracking-tight leading-tight">
         Download Video & Foto <br class="hidden sm:inline" />
-        <span class="bg-gradient-to-r from-purple-400 via-pink-400 to-indigo-300 bg-clip-text text-transparent">
+        <span class="bg-gradient-to-r from-red-500 via-orange-400 to-yellow-400 bg-clip-text text-transparent">
           TikTok, YouTube & Instagram
         </span>
       </h1>
+      
       <p class="text-slate-400 text-sm md:text-base max-w-xl mx-auto">
-        Cukup masukkan link postingan apapun. Sistem otomatis mendeteksi platform dan menyiapkan tombol download berkecepatan tinggi.
+        Cukup masukkan link postingan apapun. Sistem otomatis mendeteksi platform dan menyiapkan tombol download berkecepatan tinggi tanpa watermark.
       </p>
     </div>
 
@@ -88,10 +92,10 @@
         <i data-lucide="video" class="w-3.5 h-3.5 text-cyan-400"></i> TikTok (No WM)
       </div>
       <div id="chip-youtube" class="flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-slate-900/80 border border-slate-800 text-xs font-medium text-slate-300 transition-all duration-300">
-        <i data-lucide="youtube" class="w-3.5 h-3.5 text-red-400"></i> YouTube HD & MP3
+        <i data-lucide="youtube" class="w-3.5 h-3.5 text-red-500"></i> YouTube HD & MP3
       </div>
       <div id="chip-instagram" class="flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-slate-900/80 border border-slate-800 text-xs font-medium text-slate-300 transition-all duration-300">
-        <i data-lucide="instagram" class="w-3.5 h-3.5 text-pink-400"></i> Instagram Reels & Foto
+        <i data-lucide="instagram" class="w-3.5 h-3.5 text-pink-500"></i> Instagram Reels & Foto
       </div>
       <div id="chip-other" class="flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-slate-900/80 border border-slate-800 text-xs font-medium text-slate-400 transition-all duration-300">
         <i data-lucide="share-2" class="w-3.5 h-3.5 text-blue-400"></i> FB & Twitter/X
@@ -103,7 +107,7 @@
       <form id="download-form" class="flex flex-col sm:flex-row gap-2.5">
         <div class="relative flex-1 flex items-center">
           <div class="absolute left-3.5 text-slate-400 pointer-events-none">
-            <i data-lucide="link" class="w-5 h-5"></i>
+            <i data-lucide="link" class="w-5 h-5 text-amber-500"></i>
           </div>
           
           <input 
@@ -111,14 +115,14 @@
             id="url-input" 
             placeholder="Tempel link video atau gambar di sini..." 
             autocomplete="off"
-            class="w-full pl-11 pr-24 py-3.5 rounded-xl bg-slate-950 border border-slate-800 text-slate-100 placeholder-slate-500 focus:outline-none focus:border-purple-500 focus:ring-2 focus:ring-purple-500/20 text-sm md:text-base transition-all"
+            class="w-full pl-11 pr-24 py-3.5 rounded-xl bg-slate-950 border border-slate-800 text-slate-100 placeholder-slate-500 focus:outline-none focus:border-red-500 focus:ring-2 focus:ring-red-500/20 text-sm md:text-base transition-all"
           />
 
           <!-- Paste from clipboard button -->
           <button 
             type="button" 
             id="paste-btn"
-            class="absolute right-2 px-3 py-1.5 text-xs font-semibold text-purple-400 hover:text-purple-300 bg-purple-950/60 hover:bg-purple-900/60 border border-purple-500/30 rounded-lg flex items-center gap-1 transition"
+            class="absolute right-2 px-3 py-1.5 text-xs font-semibold text-yellow-400 hover:text-yellow-300 bg-yellow-950/60 hover:bg-yellow-900/60 border border-yellow-500/30 rounded-lg flex items-center gap-1 transition"
           >
             <i data-lucide="clipboard" class="w-3.5 h-3.5"></i>
             <span>Paste</span>
@@ -128,7 +132,7 @@
         <button 
           type="submit" 
           id="submit-btn"
-          class="px-6 py-3.5 rounded-xl bg-gradient-to-r from-purple-600 to-pink-600 hover:from-purple-500 hover:to-pink-500 font-semibold text-white text-sm md:text-base shadow-lg shadow-purple-600/30 hover:shadow-purple-600/50 flex items-center justify-center gap-2 transition-all active:scale-[0.98]"
+          class="px-6 py-3.5 rounded-xl bg-gradient-to-r from-red-600 via-orange-500 to-yellow-500 hover:from-red-500 hover:via-orange-400 hover:to-yellow-400 font-bold text-white text-sm md:text-base shadow-lg shadow-red-600/30 hover:shadow-orange-500/50 flex items-center justify-center gap-2 transition-all active:scale-[0.98]"
         >
           <i data-lucide="download" class="w-5 h-5"></i>
           <span>Download</span>
@@ -141,8 +145,8 @@
 
     <!-- Loading State -->
     <div id="loading-card" class="hidden mt-8 text-center py-10 bg-slate-900/50 border border-slate-800/60 rounded-2xl">
-      <div class="inline-block w-10 h-10 border-4 border-purple-500/30 border-t-purple-500 rounded-full animate-spin mb-3"></div>
-      <p class="text-slate-300 font-medium text-sm">Sedang mengambil data media...</p>
+      <div class="inline-block w-10 h-10 border-4 border-red-500/30 border-t-yellow-400 rounded-full animate-spin mb-3"></div>
+      <p class="text-slate-200 font-medium text-sm">Sedang mengambil data media...</p>
       <p class="text-slate-500 text-xs mt-1">Harap tunggu sebentar, file sedang disiapkan</p>
     </div>
 
@@ -154,7 +158,7 @@
         <div class="w-full md:w-56 shrink-0">
           <div class="relative aspect-video md:aspect-[3/4] rounded-xl overflow-hidden bg-slate-950 border border-slate-800 shadow-md">
             <img id="media-thumb" src="" alt="Thumbnail" class="w-full h-full object-cover">
-            <div id="media-badge" class="absolute top-2.5 left-2.5 px-2.5 py-0.5 rounded-md text-[11px] font-bold bg-slate-900/90 text-purple-400 border border-slate-700/80 backdrop-blur-md uppercase tracking-wider">
+            <div id="media-badge" class="absolute top-2.5 left-2.5 px-2.5 py-0.5 rounded-md text-[11px] font-bold bg-slate-900/90 text-yellow-400 border border-slate-700/80 backdrop-blur-md uppercase tracking-wider">
               TikTok
             </div>
           </div>
@@ -164,7 +168,7 @@
         <div class="flex-1 flex flex-col justify-between space-y-4">
           <div>
             <div class="flex items-center gap-2 text-xs text-slate-400 mb-1.5">
-              <i data-lucide="user" class="w-3.5 h-3.5"></i>
+              <i data-lucide="user" class="w-3.5 h-3.5 text-yellow-400"></i>
               <span id="media-author" class="font-medium text-slate-300">Creator</span>
             </div>
             <h3 id="media-title" class="text-base md:text-lg font-bold text-white leading-snug line-clamp-2">
@@ -187,7 +191,7 @@
       <!-- Multiple Images Gallery (If Instagram Carousel or TikTok Photo Slide) -->
       <div id="gallery-container" class="hidden mt-6 pt-6 border-t border-slate-800">
         <h4 class="text-sm font-bold text-slate-200 mb-3 flex items-center gap-2">
-          <i data-lucide="images" class="w-4 h-4 text-purple-400"></i>
+          <i data-lucide="images" class="w-4 h-4 text-yellow-400"></i>
           Foto / Slide Galeri Tersedia:
         </h4>
         <div id="gallery-grid" class="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 gap-3">
@@ -199,7 +203,7 @@
     <!-- Feature Highlights -->
     <div class="grid grid-cols-1 md:grid-cols-3 gap-4 mt-16 text-left">
       <div class="p-5 rounded-2xl bg-slate-900/40 border border-slate-800/60">
-        <div class="w-9 h-9 rounded-xl bg-purple-500/10 text-purple-400 flex items-center justify-center mb-3">
+        <div class="w-9 h-9 rounded-xl bg-red-500/10 text-red-400 flex items-center justify-center mb-3">
           <i data-lucide="zap" class="w-5 h-5"></i>
         </div>
         <h3 class="font-semibold text-white text-sm mb-1">Cepat & Tanpa Batas</h3>
@@ -207,7 +211,7 @@
       </div>
 
       <div class="p-5 rounded-2xl bg-slate-900/40 border border-slate-800/60">
-        <div class="w-9 h-9 rounded-xl bg-pink-500/10 text-pink-400 flex items-center justify-center mb-3">
+        <div class="w-9 h-9 rounded-xl bg-orange-500/10 text-orange-400 flex items-center justify-center mb-3">
           <i data-lucide="shield-check" class="w-5 h-5"></i>
         </div>
         <h3 class="font-semibold text-white text-sm mb-1">Tanpa Watermark</h3>
@@ -215,7 +219,7 @@
       </div>
 
       <div class="p-5 rounded-2xl bg-slate-900/40 border border-slate-800/60">
-        <div class="w-9 h-9 rounded-xl bg-indigo-500/10 text-indigo-400 flex items-center justify-center mb-3">
+        <div class="w-9 h-9 rounded-xl bg-yellow-500/10 text-yellow-400 flex items-center justify-center mb-3">
           <i data-lucide="smartphone" class="w-5 h-5"></i>
         </div>
         <h3 class="font-semibold text-white text-sm mb-1">Mendukung HP & Laptop</h3>
@@ -226,13 +230,13 @@
     <!-- Cara Penggunaan -->
     <div class="mt-14 p-6 rounded-2xl bg-slate-900/30 border border-slate-800/60">
       <h3 class="text-base font-bold text-white mb-4 flex items-center gap-2">
-        <i data-lucide="help-circle" class="w-4 h-4 text-purple-400"></i> Cara Download Video & Foto:
+        <i data-lucide="help-circle" class="w-4 h-4 text-orange-400"></i> Cara Download Video & Foto di SultengInfo Downloader:
       </h3>
       <ol class="space-y-3 text-xs md:text-sm text-slate-300 list-decimal list-inside">
         <li>Buka aplikasi <strong>TikTok</strong>, <strong>YouTube</strong>, atau <strong>Instagram</strong>.</li>
         <li>Klik tombol <strong>Bagikan / Share</strong> pada video atau foto yang ingin diunduh, lalu pilih <strong>Salin Tautan / Copy Link</strong>.</li>
         <li>Kembali ke website ini, tempel link ke dalam kolom pencarian di atas, lalu tekan <strong>Download</strong>.</li>
-        <li>Pilih kualitas video (HD/SD), audio MP3, atau foto yang diinginkan untuk langsung menyimpan ke perangkat Anda.</li>
+        <li>Pilih format video (HD/SD), audio MP3, atau foto yang diinginkan untuk langsung menyimpan ke perangkat Anda.</li>
       </ol>
     </div>
 
@@ -241,8 +245,11 @@
   <!-- Footer -->
   <footer class="relative z-10 border-t border-slate-900 py-6 text-center text-xs text-slate-500">
     <div class="max-w-6xl mx-auto px-4 flex flex-col sm:flex-row items-center justify-between gap-3">
-      <p>© 2026 MediaSaver. Alat bantu unduh media untuk keperluan pribadi.</p>
-      <p class="text-slate-600">Kami tidak menyimpan file pengguna di server.</p>
+      <div class="flex items-center gap-2">
+        <img src="/static/favicon.png" alt="SultengInfo" class="w-4 h-4">
+        <span>© 2026 SultengInfo Downloader. Bagian dari SULTENG INFO.</span>
+      </div>
+      <p class="text-slate-600">Alat bantu unduh media untuk keperluan pribadi.</p>
     </div>
   </footer>
 
