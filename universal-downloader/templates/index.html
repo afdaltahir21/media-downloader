@@ -5,7 +5,11 @@
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <title>SultengInfo Downloader — Download Video & Foto TikTok, YouTube, Instagram Gratis</title>
   <meta name="description" content="SultengInfo Downloader: Website pengunduh video dan foto gratis untuk TikTok tanpa watermark, YouTube HD & MP3, dan Instagram Reels/Foto. Cukup masukkan link!">
-  <link rel="icon" type="image/png" href="/static/favicon.png">
+  
+  <!-- Browser Favicons -->
+  <link rel="icon" type="image/png" sizes="64x64" href="/static/favicon_64.png">
+  <link rel="icon" type="image/png" sizes="128x128" href="/static/favicon.png">
+  <link rel="apple-touch-icon" href="/static/favicon.png">
   
   <!-- Tailwind CSS CDN -->
   <script src="https://cdn.tailwindcss.com"></script>
@@ -37,7 +41,7 @@
     }
   </style>
 </head>
-<body class="bg-slate-950 text-slate-100 min-h-screen flex flex-col font-sans selection:bg-red-500 selection:text-white">
+<body class="bg-slate-950 text-slate-100 min-h-screen flex flex-col font-sans selection:bg-red-500 selection:text-white relative">
 
   <!-- Glow Background Accents (Merah & Kuning / Emas) -->
   <div class="fixed inset-0 pointer-events-none overflow-hidden z-0">
@@ -45,27 +49,73 @@
     <div class="absolute -bottom-40 right-10 w-[450px] h-[320px] bg-red-600/10 blur-[110px] rounded-full"></div>
   </div>
 
-  <!-- Header -->
-  <header class="relative z-10 border-b border-slate-800/80 backdrop-blur-md bg-slate-950/70 sticky top-0">
-    <div class="max-w-6xl mx-auto px-4 h-16 flex items-center justify-between">
-      <a href="/" class="flex items-center gap-3">
-        <!-- Logo Sulteng Info -->
-        <img src="/static/logo_cropped.png" alt="SultengInfo Logo" class="h-9 w-auto object-contain">
+  <!-- Header: Solid z-50 with shadow & backdrop blur so content never overlaps when scrolled -->
+  <header class="sticky top-0 z-50 w-full bg-slate-950/95 backdrop-blur-xl border-b border-slate-800/90 shadow-xl shadow-black/60 transition-all">
+    <div class="max-w-6xl mx-auto px-4 h-16 flex items-center justify-between gap-2">
+      
+      <!-- Brand Logo Merah & Judul -->
+      <a href="/" class="flex items-center gap-2.5 shrink-0 group">
+        <img src="/static/logo_red.png" alt="SultengInfo Logo" class="h-9 sm:h-10 w-auto object-contain transition duration-200 group-hover:scale-105">
         <span class="hidden sm:inline-block font-extrabold text-lg tracking-tight bg-gradient-to-r from-red-500 via-orange-400 to-yellow-400 bg-clip-text text-transparent">
           Downloader
         </span>
       </a>
       
-      <div class="flex items-center gap-3">
-        <span class="inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-xs font-semibold bg-red-500/10 text-red-400 border border-red-500/20">
-          <span class="w-1.5 h-1.5 rounded-full bg-red-500 animate-pulse"></span> 100% Gratis & Live
+      <!-- Social Media Media Promotion Links on Header Right -->
+      <div class="flex items-center gap-1.5 sm:gap-3">
+        
+        <!-- Live Status Badge -->
+        <span class="hidden md:inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-[11px] font-semibold bg-emerald-500/10 text-emerald-400 border border-emerald-500/20 mr-1">
+          <span class="w-1.5 h-1.5 rounded-full bg-emerald-400 animate-pulse"></span> 100% Gratis
         </span>
+
+        <span class="hidden lg:inline text-xs text-slate-500 font-medium">Official Media:</span>
+
+        <!-- Instagram Link -->
+        <a 
+          href="https://instagram.com/sulteng.info" 
+          target="_blank" 
+          rel="noopener noreferrer" 
+          title="Ikuti Instagram @sulteng.info"
+          class="flex items-center gap-1.5 px-2.5 py-1.5 rounded-xl bg-slate-900 border border-slate-800 text-slate-300 hover:text-white hover:border-pink-500/50 hover:bg-gradient-to-r hover:from-purple-900/60 hover:to-pink-900/60 text-xs font-semibold transition group shadow-sm"
+        >
+          <i data-lucide="instagram" class="w-4 h-4 text-pink-400 group-hover:scale-110 transition"></i>
+          <span class="hidden sm:inline">Instagram</span>
+        </a>
+
+        <!-- Facebook Link -->
+        <a 
+          href="https://facebook.com/sultenginfo.id" 
+          target="_blank" 
+          rel="noopener noreferrer" 
+          title="Ikuti Facebook sultenginfo.id"
+          class="flex items-center gap-1.5 px-2.5 py-1.5 rounded-xl bg-slate-900 border border-slate-800 text-slate-300 hover:text-white hover:border-blue-500/50 hover:bg-blue-950/60 text-xs font-semibold transition group shadow-sm"
+        >
+          <i data-lucide="facebook" class="w-4 h-4 text-blue-400 group-hover:scale-110 transition"></i>
+          <span class="hidden sm:inline">Facebook</span>
+        </a>
+
+        <!-- TikTok Link -->
+        <a 
+          href="https://tiktok.com/@sultenginfo.id" 
+          target="_blank" 
+          rel="noopener noreferrer" 
+          title="Ikuti TikTok @sultenginfo.id"
+          class="flex items-center gap-1.5 px-2.5 py-1.5 rounded-xl bg-slate-900 border border-slate-800 text-slate-300 hover:text-white hover:border-cyan-500/50 hover:bg-cyan-950/60 text-xs font-semibold transition group shadow-sm"
+        >
+          <!-- Custom Official TikTok SVG Icon -->
+          <svg class="w-4 h-4 text-cyan-400 group-hover:scale-110 transition fill-current" viewBox="0 0 24 24">
+            <path d="M19.59 6.69a4.83 4.83 0 0 1-3.77-4.25V2h-3.45v13.67a2.89 2.89 0 0 1-5.2 1.74 2.89 2.89 0 0 1 2.31-4.64 2.93 2.93 0 0 1 .88.13V9.4a6.84 6.84 0 0 0-1-.05A6.33 6.33 0 0 0 5 20.1a6.34 6.34 0 0 0 10.86-4.43v-7a8.16 8.16 0 0 0 4.77 1.52v-3.4a4.85 4.85 0 0 1-1.04-.1z"/>
+          </svg>
+          <span class="hidden sm:inline">TikTok</span>
+        </a>
+
       </div>
     </div>
   </header>
 
-  <!-- Main Hero -->
-  <main class="relative z-10 flex-1 max-w-4xl mx-auto px-4 py-12 md:py-16 w-full">
+  <!-- Main Hero Content -->
+  <main class="relative z-10 flex-1 max-w-4xl mx-auto px-4 py-10 md:py-14 w-full">
     
     <!-- Hero Title -->
     <div class="text-center space-y-4 mb-10">
@@ -244,12 +294,24 @@
 
   <!-- Footer -->
   <footer class="relative z-10 border-t border-slate-900 py-6 text-center text-xs text-slate-500">
-    <div class="max-w-6xl mx-auto px-4 flex flex-col sm:flex-row items-center justify-between gap-3">
+    <div class="max-w-6xl mx-auto px-4 flex flex-col sm:flex-row items-center justify-between gap-4">
       <div class="flex items-center gap-2">
-        <img src="/static/favicon.png" alt="SultengInfo" class="w-4 h-4">
-        <span>© 2026 SultengInfo Downloader. Bagian dari SULTENG INFO.</span>
+        <img src="/static/favicon_64.png" alt="SultengInfo" class="w-5 h-5">
+        <span class="font-medium text-slate-400">© 2026 SultengInfo Downloader. Bagian dari SULTENG INFO.</span>
       </div>
-      <p class="text-slate-600">Alat bantu unduh media untuk keperluan pribadi.</p>
+      
+      <!-- Footer Social Links -->
+      <div class="flex items-center gap-4 text-slate-400">
+        <a href="https://instagram.com/sulteng.info" target="_blank" rel="noopener noreferrer" class="hover:text-pink-400 transition flex items-center gap-1">
+          <i data-lucide="instagram" class="w-3.5 h-3.5"></i> Instagram
+        </a>
+        <a href="https://facebook.com/sultenginfo.id" target="_blank" rel="noopener noreferrer" class="hover:text-blue-400 transition flex items-center gap-1">
+          <i data-lucide="facebook" class="w-3.5 h-3.5"></i> Facebook
+        </a>
+        <a href="https://tiktok.com/@sultenginfo.id" target="_blank" rel="noopener noreferrer" class="hover:text-cyan-400 transition flex items-center gap-1">
+          <span class="text-xs font-bold">TikTok</span>
+        </a>
+      </div>
     </div>
   </footer>
 
