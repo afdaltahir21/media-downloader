@@ -4,7 +4,7 @@ import json
 import urllib.parse
 import urllib.request
 import requests
-from flask import Flask, request, jsonify, render_template, Response, stream_with_context
+from flask import Flask, request, jsonify, render_template, redirect
 from flask_cors import CORS
 import yt_dlp
 
@@ -49,20 +49,35 @@ def resolve_tiktok_tikwm(url):
         data = resp.json()
         if data.get('code') == 0 and 'data' in data:
             d = data['data']
-            title = d.get('title') or 'TikTok Video'
+            title = d.get('title') or 'TikTok Media'
             author = d.get('author', {}).get('nickname') or d.get('author', {}).get('unique_id') or 'TikTok User'
             cover = d.get('cover')
             if cover and cover.startswith('/'):
                 cover = 'https://www.tikwm.com' + cover
             
             downloads = []
-            
-            # HD video
+            images = []
+
+            # Check if photo slides / images (TikTok Carousel)
+            raw_images = d.get('images', [])
+            if raw_images:
+                for idx, img in enumerate(raw_images):
+                    if isinstance(img, str):
+                        img_url = 'https://www.tikwm.com' + img if img.startswith('/') else img
+                        images.append(img_url)
+                        downloads.append({
+                            'label': f'Download Foto #{idx + 1}',
+                            'quality': 'HD Photo',
+                            'ext': 'jpg',
+                            'url': img_url
+                        })
+
+            # HD video (if present)
             hd_url = d.get('hdplay')
             if hd_url:
                 if hd_url.startswith('/'):
                     hd_url = 'https://www.tikwm.com' + hd_url
-                downloads.append({
+                downloads.insert(0, {
                     'label': 'Video HD (Tanpa Watermark)',
                     'quality': '1080p HD',
                     'ext': 'mp4',
@@ -71,10 +86,10 @@ def resolve_tiktok_tikwm(url):
 
             # Normal video (no watermark)
             play_url = d.get('play')
-            if play_url:
+            if play_url and not hd_url:
                 if play_url.startswith('/'):
                     play_url = 'https://www.tikwm.com' + play_url
-                downloads.append({
+                downloads.insert(0, {
                     'label': 'Video Standar (Tanpa Watermark)',
                     'quality': '720p',
                     'ext': 'mp4',
@@ -92,22 +107,13 @@ def resolve_tiktok_tikwm(url):
                     'ext': 'mp3',
                     'url': music_url
                 })
-            
-            # Photo slides / images if TikTok carousel
-            images = []
-            raw_images = d.get('images', [])
-            if raw_images:
-                for img in raw_images:
-                    if isinstance(img, str):
-                        img_url = 'https://www.tikwm.com' + img if img.startswith('/') else img
-                        images.append(img_url)
 
             return {
                 'success': True,
                 'platform': 'tiktok',
                 'title': title,
                 'author': author,
-                'thumbnail': cover,
+                'thumbnail': cover or (images[0] if images else None),
                 'duration': d.get('duration', 0),
                 'type': 'multiple_images' if images else 'video',
                 'downloads': downloads,
@@ -118,12 +124,13 @@ def resolve_tiktok_tikwm(url):
     return None
 
 def resolve_with_ytdlp(url, platform):
-    """Universal resolver using yt-dlp"""
+    """Universal resolver using yt-dlp with full Carousel & Photo support"""
     ydl_opts = {
         'quiet': True,
         'no_warnings': True,
         'skip_download': True,
-        'no_color': True
+        'no_color': True,
+        'extract_flat': False
     }
     if os.path.exists(COOKIES_FILE):
         ydl_opts['cookiefile'] = COOKIES_FILE
@@ -138,33 +145,92 @@ def resolve_with_ytdlp(url, platform):
         duration = info.get('duration') or 0
         author = info.get('uploader') or info.get('channel') or platform.capitalize()
         
-        # Check if photo / image
-        if info.get('ext') in ['jpg', 'jpeg', 'png', 'webp'] or info.get('url', '').endswith(('.jpg', '.png', '.webp')):
+        # 1. HANDLE CAROUSEL / MULTI-ITEMS (Instagram Carousel / Album)
+        entries = list(info.get('entries') or [])
+        if entries:
+            images = []
+            downloads = []
+            for idx, entry in enumerate(entries):
+                if not entry:
+                    continue
+                
+                entry_url = entry.get('url')
+                entry_ext = entry.get('ext') or 'jpg'
+                entry_thumb = entry.get('thumbnail')
+                
+                # Check formats in entry
+                entry_formats = entry.get('formats') or []
+                if not entry_url and entry_formats:
+                    # Pick best format
+                    best_f = entry_formats[-1]
+                    entry_url = best_f.get('url')
+                    entry_ext = best_f.get('ext') or entry_ext
+                
+                if not entry_url:
+                    entry_url = entry_thumb
+
+                if entry_url:
+                    is_vid = entry_ext in ['mp4', 'webm', 'mov']
+                    label = f"Item #{idx + 1} ({'Video MP4' if is_vid else 'Foto HD'})"
+                    downloads.append({
+                        'label': label,
+                        'quality': 'HD' if is_vid else 'Original',
+                        'ext': entry_ext if is_vid else 'jpg',
+                        'url': entry_url
+                    })
+                    if not is_vid:
+                        images.append(entry_url)
+                    elif entry_thumb:
+                        images.append(entry_thumb)
+
+            if downloads:
+                return {
+                    'success': True,
+                    'platform': platform,
+                    'title': title,
+                    'author': author,
+                    'thumbnail': images[0] if images else thumbnail,
+                    'duration': duration,
+                    'type': 'multiple_images' if len(images) > 0 else 'multiple',
+                    'downloads': downloads,
+                    'images': images
+                }
+
+        # 2. HANDLE SINGLE PHOTO / IMAGE
+        formats = info.get('formats') or []
+        is_single_image = False
+        img_url = None
+
+        if info.get('ext') in ['jpg', 'jpeg', 'png', 'webp']:
+            is_single_image = True
+            img_url = info.get('url') or thumbnail
+        elif not formats or (len(formats) <= 1 and not formats[0].get('vcodec')):
+            is_single_image = True
+            img_url = info.get('url') or (formats and formats[0].get('url')) or thumbnail
+
+        if is_single_image and img_url:
             return {
                 'success': True,
                 'platform': platform,
                 'title': title,
                 'author': author,
-                'thumbnail': thumbnail or info.get('url'),
+                'thumbnail': img_url,
                 'duration': 0,
                 'type': 'image',
                 'downloads': [{
-                    'label': 'Download Gambar (HD)',
-                    'quality': 'Original',
-                    'ext': info.get('ext') or 'jpg',
-                    'url': info.get('url')
+                    'label': 'Download Foto HD (Kualitas Asli)',
+                    'quality': 'Original HD',
+                    'ext': 'jpg',
+                    'url': img_url
                 }],
-                'images': [info.get('url')]
+                'images': [img_url]
             }
 
-        # Filter formats for video/audio
-        formats = info.get('formats', [])
+        # 3. HANDLE REGULAR VIDEO
         downloads = []
         seen_qualities = set()
 
-        # Direct MP4 with video+audio (progressive) or single best stream
         for f in formats:
-            # Look for progressive mp4 (has both video and audio)
             vcodec = f.get('vcodec', 'none')
             acodec = f.get('acodec', 'none')
             url_stream = f.get('url')
@@ -185,7 +251,7 @@ def resolve_with_ytdlp(url, platform):
                         'url': url_stream
                     })
 
-        # If no combined mp4 was found, pick best format with url
+        # Fallback to single best format with url
         if not downloads and info.get('url'):
             downloads.append({
                 'label': 'Download Video (MP4)',
@@ -238,7 +304,7 @@ def api_resolve():
 
     platform = detect_platform(url)
 
-    # 1. Specialized TikTok resolver (fastest & no watermark)
+    # 1. Specialized TikTok resolver (fastest, no watermark & photo carousel support)
     if platform == 'tiktok':
         result = resolve_tiktok_tikwm(url)
         if result:
@@ -251,46 +317,20 @@ def api_resolve():
     except Exception as e:
         error_msg = str(e)
         if 'Instagram sent an empty media response' in error_msg:
-            error_msg = 'Akun Instagram ini diprivat atau Instagram membutuhkan login. Pastikan postingan bersifat publik.'
+            error_msg = 'Akun Instagram ini diprivat atau postingan ini membutuhkan login Instagram. Pastikan akun dan postingan bersifat publik.'
         elif 'Video unavailable' in error_msg:
             error_msg = 'Video tidak ditemukan atau bersifat privat.'
         return jsonify({'success': False, 'message': error_msg}), 500
 
 @app.route('/api/download')
 def api_download():
-    """Proxy streaming endpoint to force browser download with correct filename"""
+    """Fast direct redirect to bypass Vercel serverless payload limits"""
     media_url = request.args.get('url')
-    filename = request.args.get('title', 'download')
-    ext = request.args.get('ext', 'mp4')
-
     if not media_url:
         return 'URL tidak ditemukan', 400
-
-    # Sanitize filename
-    clean_name = re.sub(r'[^\w\s\-\.\(\)]', '', filename).strip() or 'media'
-    if not clean_name.endswith(f'.{ext}'):
-        clean_name = f"{clean_name}.{ext}"
-
-    try:
-        req = requests.get(media_url, stream=True, timeout=20, headers={
-            'User-Agent': 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36'
-        })
-        
-        headers = dict(req.headers)
-        headers['Content-Disposition'] = f'attachment; filename="{clean_name}"'
-        
-        # Remove headers that could interfere with chunked streaming
-        for h in ['content-encoding', 'transfer-encoding']:
-            headers.pop(h, None)
-
-        return Response(
-            stream_with_context(req.iter_content(chunk_size=1024 * 1024)),
-            status=req.status_code,
-            headers=headers
-        )
-    except Exception as e:
-        # Fallback to direct redirect
-        return Response(f"<script>window.location.href='{media_url}';</script>", mimetype='text/html')
+    
+    # Direct 302 redirect to the media CDN so browser downloads directly with full speed
+    return redirect(media_url, code=302)
 
 if __name__ == '__main__':
     port = int(os.environ.get('PORT', 5000))

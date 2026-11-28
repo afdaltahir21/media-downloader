@@ -76,6 +76,55 @@ document.addEventListener('DOMContentLoaded', () => {
     statusContainer.innerHTML = '';
   }
 
+  // Universal Direct Downloader (Blob save with automatic fallback)
+  async function downloadDirect(url, filename, btn) {
+    const originalText = btn ? btn.innerHTML : null;
+    if (btn) {
+      btn.innerHTML = `<i data-lucide="loader-2" class="w-4 h-4 animate-spin text-yellow-400"></i><span class="text-xs">Mengunduh...</span>`;
+      lucide.createIcons();
+    }
+
+    try {
+      // 1. Try fetch blob for seamless native save
+      const res = await fetch(url, { mode: 'cors' });
+      if (res.ok) {
+        const blob = await res.blob();
+        const blobUrl = window.URL.createObjectURL(blob);
+        const a = document.createElement('a');
+        a.style.display = 'none';
+        a.href = blobUrl;
+        a.download = filename;
+        document.body.appendChild(a);
+        a.click();
+        setTimeout(() => {
+          document.body.removeChild(a);
+          window.URL.revokeObjectURL(blobUrl);
+        }, 1500);
+
+        if (btn) btn.innerHTML = originalText;
+        lucide.createIcons();
+        return;
+      }
+    } catch (e) {
+      console.log('CORS fetch fallback triggered:', e);
+    }
+
+    // 2. Direct browser trigger (open/save in new window)
+    const a = document.createElement('a');
+    a.href = url;
+    a.download = filename;
+    a.target = '_blank';
+    a.rel = 'noopener noreferrer';
+    document.body.appendChild(a);
+    a.click();
+    setTimeout(() => {
+      document.body.removeChild(a);
+    }, 1000);
+
+    if (btn) btn.innerHTML = originalText;
+    lucide.createIcons();
+  }
+
   // Handle Form Submit
   form.addEventListener('submit', async (e) => {
     e.preventDefault();
@@ -120,6 +169,11 @@ document.addEventListener('DOMContentLoaded', () => {
     }
   });
 
+  function sanitizeFilename(name, ext) {
+    const clean = (name || 'sultenginfo_media').replace(/[^\w\s\-\.\(\)]/gi, '').trim().slice(0, 50) || 'media';
+    return clean.endsWith(`.${ext}`) ? clean : `${clean}.${ext}`;
+  }
+
   function displayResult(data) {
     mediaTitle.textContent = data.title || 'Tanpa Judul';
     mediaAuthor.textContent = data.author || data.platform.toUpperCase();
@@ -141,20 +195,15 @@ document.addEventListener('DOMContentLoaded', () => {
       downloadButtonsContainer.innerHTML = '<p class="text-xs text-slate-400 col-span-2">Tidak ditemukan link unduhan langsung.</p>';
     } else {
       downloads.forEach(dl => {
-        const btn = document.createElement('a');
-        const encodedUrl = encodeURIComponent(dl.url);
-        const encodedTitle = encodeURIComponent(data.title || 'media');
-        const ext = dl.ext || 'mp4';
-
-        // Use backend stream proxy to guarantee instant file download
-        btn.href = `/api/download?url=${encodedUrl}&title=${encodedTitle}&ext=${ext}`;
-        btn.target = '_blank';
-        btn.className = 'flex items-center justify-between px-4 py-3 rounded-xl bg-slate-950 border border-slate-800 hover:border-red-500/60 hover:bg-red-950/20 text-slate-100 font-medium text-xs md:text-sm transition group shadow-sm';
+        const btn = document.createElement('button');
+        btn.type = 'button';
+        btn.className = 'w-full flex items-center justify-between px-4 py-3 rounded-xl bg-slate-950 border border-slate-800 hover:border-red-500/60 hover:bg-red-950/20 text-slate-100 font-medium text-xs md:text-sm transition group shadow-sm text-left';
         
         let iconName = 'video';
-        if (dl.ext === 'mp3' || dl.ext === 'm4a') {
+        const ext = dl.ext || 'mp4';
+        if (ext === 'mp3' || ext === 'm4a') {
           iconName = 'music';
-        } else if (dl.ext === 'jpg' || dl.ext === 'png' || dl.ext === 'webp') {
+        } else if (ext === 'jpg' || ext === 'png' || ext === 'webp' || dl.quality.toLowerCase().includes('photo') || dl.quality.toLowerCase().includes('image')) {
           iconName = 'image';
         }
 
@@ -170,11 +219,17 @@ document.addEventListener('DOMContentLoaded', () => {
           </div>
           <i data-lucide="download" class="w-4 h-4 text-slate-400 group-hover:text-yellow-400 transition"></i>
         `;
+
+        const filename = sanitizeFilename(data.title || 'sultenginfo_media', ext);
+        btn.addEventListener('click', () => {
+          downloadDirect(dl.url, filename, btn);
+        });
+
         downloadButtonsContainer.appendChild(btn);
       });
     }
 
-    // Handle Image Gallery if multiple photos
+    // Handle Image Gallery if multiple photos (Carousel IG / TikTok Photo Slide)
     if (data.images && data.images.length > 0) {
       galleryContainer.classList.remove('hidden');
       galleryGrid.innerHTML = '';
@@ -183,17 +238,24 @@ document.addEventListener('DOMContentLoaded', () => {
         const item = document.createElement('div');
         item.className = 'relative group aspect-square rounded-xl overflow-hidden bg-slate-950 border border-slate-800 shadow-sm';
         
-        const encodedUrl = encodeURIComponent(imgUrl);
-        const encodedTitle = encodeURIComponent((data.title || 'foto') + `_${index + 1}`);
+        const filename = sanitizeFilename(`${data.title || 'sultenginfo_foto'}_slide_${index + 1}`, 'jpg');
 
         item.innerHTML = `
-          <img src="${imgUrl}" alt="Photo ${index + 1}" class="w-full h-full object-cover transition duration-300 group-hover:scale-105" loading="lazy">
-          <div class="absolute inset-0 bg-slate-950/60 opacity-0 group-hover:opacity-100 transition-opacity flex items-center justify-center p-2">
-            <a href="/api/download?url=${encodedUrl}&title=${encodedTitle}&ext=jpg" target="_blank" class="px-3 py-1.5 rounded-lg bg-gradient-to-r from-red-600 to-orange-500 hover:from-red-500 hover:to-orange-400 text-white font-semibold text-xs flex items-center gap-1.5 shadow-lg">
-              <i data-lucide="download" class="w-3.5 h-3.5"></i> Download
-            </a>
+          <img src="${imgUrl}" alt="Foto ${index + 1}" class="w-full h-full object-cover transition duration-300 group-hover:scale-105" loading="lazy">
+          <div class="absolute inset-0 bg-slate-950/70 opacity-0 group-hover:opacity-100 transition-opacity flex flex-col items-center justify-center p-2 gap-2">
+            <span class="text-[11px] font-bold text-white">Foto #${index + 1}</span>
+            <button type="button" class="px-3 py-1.5 rounded-lg bg-gradient-to-r from-red-600 to-orange-500 hover:from-red-500 hover:to-orange-400 text-white font-semibold text-xs flex items-center gap-1.5 shadow-lg active:scale-95 transition">
+              <i data-lucide="download" class="w-3.5 h-3.5"></i> Unduh
+            </button>
           </div>
         `;
+
+        const dlBtn = item.querySelector('button');
+        dlBtn.addEventListener('click', (e) => {
+          e.stopPropagation();
+          downloadDirect(imgUrl, filename, dlBtn);
+        });
+
         galleryGrid.appendChild(item);
       });
     } else {
