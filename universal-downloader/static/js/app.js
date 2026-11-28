@@ -22,6 +22,14 @@ document.addEventListener('DOMContentLoaded', () => {
   const galleryContainer = document.getElementById('gallery-container');
   const galleryGrid = document.getElementById('gallery-grid');
 
+  // Handle broken images gracefully (fallback to Sulteng Info logo)
+  if (mediaThumb) {
+    mediaThumb.onerror = () => {
+      mediaThumb.src = '/static/logo_red.png';
+      mediaThumb.className = 'w-full h-full object-contain p-4 bg-slate-900';
+    };
+  }
+
   function updatePlatformChips(url) {
     const u = url.toLowerCase();
     
@@ -179,12 +187,14 @@ document.addEventListener('DOMContentLoaded', () => {
     mediaAuthor.textContent = data.author || data.platform.toUpperCase();
     mediaBadge.textContent = data.platform.toUpperCase();
 
-    // Thumbnail fallback
+    // Thumbnail fallback with referrerpolicy
     if (data.thumbnail) {
       mediaThumb.src = data.thumbnail;
+      mediaThumb.className = 'w-full h-full object-cover';
       mediaThumb.classList.remove('hidden');
     } else {
-      mediaThumb.classList.add('hidden');
+      mediaThumb.src = '/static/logo_red.png';
+      mediaThumb.className = 'w-full h-full object-contain p-4 bg-slate-900';
     }
 
     // Populate Download Buttons
@@ -241,7 +251,7 @@ document.addEventListener('DOMContentLoaded', () => {
         const filename = sanitizeFilename(`${data.title || 'sultenginfo_foto'}_slide_${index + 1}`, 'jpg');
 
         item.innerHTML = `
-          <img src="${imgUrl}" alt="Foto ${index + 1}" class="w-full h-full object-cover transition duration-300 group-hover:scale-105" loading="lazy">
+          <img src="${imgUrl}" alt="Foto ${index + 1}" referrerpolicy="no-referrer" class="w-full h-full object-cover transition duration-300 group-hover:scale-105" loading="lazy" onerror="this.src='/static/logo_red.png'">
           <div class="absolute inset-0 bg-slate-950/70 opacity-0 group-hover:opacity-100 transition-opacity flex flex-col items-center justify-center p-2 gap-2">
             <span class="text-[11px] font-bold text-white">Foto #${index + 1}</span>
             <button type="button" class="px-3 py-1.5 rounded-lg bg-gradient-to-r from-red-600 to-orange-500 hover:from-red-500 hover:to-orange-400 text-white font-semibold text-xs flex items-center gap-1.5 shadow-lg active:scale-95 transition">

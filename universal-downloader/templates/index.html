@@ -6,6 +6,9 @@
   <title>SultengInfo Downloader — Download Video & Foto TikTok, YouTube, Instagram Gratis</title>
   <meta name="description" content="SultengInfo Downloader: Website pengunduh video dan foto gratis untuk TikTok tanpa watermark, YouTube HD & MP3, dan Instagram Reels/Foto. Cukup masukkan link!">
   
+  <!-- Critical: Bypass CDN Hotlink 403 blocks for TikTok, Instagram & YouTube Previews -->
+  <meta name="referrer" content="no-referrer">
+
   <!-- Browser Favicons -->
   <link rel="icon" type="image/png" sizes="64x64" href="/static/favicon_64.png">
   <link rel="icon" type="image/png" sizes="128x128" href="/static/favicon.png">
@@ -207,10 +210,10 @@
     <div id="result-card" class="hidden mt-8 bg-slate-900/90 border border-slate-800 rounded-2xl p-5 md:p-6 shadow-2xl backdrop-blur-xl">
       <div class="flex flex-col md:flex-row gap-6">
         
-        <!-- Media Thumbnail -->
+        <!-- Media Thumbnail Preview: With referrerpolicy to avoid CDN 403 -->
         <div class="w-full md:w-56 shrink-0">
-          <div class="relative aspect-video md:aspect-[3/4] rounded-xl overflow-hidden bg-slate-950 border border-slate-800 shadow-md">
-            <img id="media-thumb" src="" alt="Thumbnail" class="w-full h-full object-cover">
+          <div class="relative aspect-video md:aspect-[3/4] rounded-xl overflow-hidden bg-slate-950 border border-slate-800 shadow-md flex items-center justify-center">
+            <img id="media-thumb" src="" alt="Thumbnail Preview" referrerpolicy="no-referrer" class="w-full h-full object-cover">
             <div id="media-badge" class="absolute top-2.5 left-2.5 px-2.5 py-0.5 rounded-md text-[11px] font-bold bg-slate-900/90 text-yellow-400 border border-slate-700/80 backdrop-blur-md uppercase tracking-wider">
               TikTok
             </div>

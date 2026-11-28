@@ -50,8 +50,10 @@ def resolve_tiktok_tikwm(url):
         if data.get('code') == 0 and 'data' in data:
             d = data['data']
             title = d.get('title') or 'TikTok Media'
-            author = d.get('author', {}).get('nickname') or d.get('author', {}).get('unique_id') or 'TikTok User'
-            cover = d.get('cover')
+            author = d.get('author', {}).get('nickname') or d.get('author', {}).get('unique_id') or 'TikTok Creator'
+            
+            # Robust cover resolution
+            cover = d.get('cover') or d.get('origin_cover') or d.get('dynamic_cover')
             if cover and cover.startswith('/'):
                 cover = 'https://www.tikwm.com' + cover
             
@@ -71,6 +73,9 @@ def resolve_tiktok_tikwm(url):
                             'ext': 'jpg',
                             'url': img_url
                         })
+
+            if not cover and images:
+                cover = images[0]
 
             # HD video (if present)
             hd_url = d.get('hdplay')
@@ -133,7 +138,12 @@ def resolve_with_ytdlp(url, platform):
         'extract_flat': 'in_playlist',
         'ignoreerrors': True,
         'ignore_no_formats_error': True,
-        'allow_unplayable_formats': True
+        'allow_unplayable_formats': True,
+        'extractor_args': {
+            'youtube': {
+                'player_client': ['android', 'ios', 'web_embedded']
+            }
+        }
     }
     if os.path.exists(COOKIES_FILE):
         ydl_opts['cookiefile'] = COOKIES_FILE
@@ -145,6 +155,9 @@ def resolve_with_ytdlp(url, platform):
         
         title = info.get('title') or 'Media Download'
         thumbnail = info.get('thumbnail')
+        if not thumbnail and info.get('thumbnails'):
+            thumbnail = info.get('thumbnails')[-1].get('url')
+            
         duration = info.get('duration') or 0
         author = info.get('uploader') or info.get('channel') or platform.capitalize()
         
@@ -230,22 +243,23 @@ def resolve_with_ytdlp(url, platform):
                     'images': [best_img]
                 }
 
-        # 3. HANDLE REGULAR VIDEO
+        # 3. HANDLE REGULAR VIDEO & AUDIO
         downloads = []
         seen_qualities = set()
 
+        # Try progressive formats first (video + audio in one stream, e.g. 720p/360p)
         for f in formats:
-            vcodec = f.get('vcodec', 'none')
-            acodec = f.get('acodec', 'none')
             url_stream = f.get('url')
-            ext = f.get('ext')
-            height = f.get('height')
-            
-            if not url_stream or url_stream.startswith('m3u8'):
+            if not url_stream or 'm3u8' in url_stream or f.get('protocol', '').startswith('m3u8'):
                 continue
                 
-            if vcodec != 'none' and acodec != 'none' and ext == 'mp4':
-                quality_label = f"{height}p" if height else "MP4 Video"
+            vcodec = f.get('vcodec', 'none')
+            acodec = f.get('acodec', 'none')
+            ext = f.get('ext') or 'mp4'
+            height = f.get('height')
+            
+            if vcodec != 'none' and acodec != 'none':
+                quality_label = f"{height}p HD" if height and height >= 720 else (f"{height}p" if height else "MP4 Video")
                 if quality_label not in seen_qualities:
                     seen_qualities.add(quality_label)
                     downloads.append({
@@ -255,27 +269,47 @@ def resolve_with_ytdlp(url, platform):
                         'url': url_stream
                     })
 
-        # Fallback to single best format with url
-        if not downloads and info.get('url'):
-            downloads.append({
-                'label': 'Download Video (MP4)',
-                'quality': 'Best Available',
-                'ext': 'mp4',
-                'url': info.get('url')
-            })
+        # If no combined formats, pick best video streams
+        if not downloads:
+            for f in formats:
+                url_stream = f.get('url')
+                if not url_stream or 'm3u8' in url_stream:
+                    continue
+                vcodec = f.get('vcodec', 'none')
+                height = f.get('height')
+                if vcodec != 'none':
+                    quality_label = f"{height}p" if height else "Video MP4"
+                    if quality_label not in seen_qualities:
+                        seen_qualities.add(quality_label)
+                        downloads.append({
+                            'label': f"Video MP4 ({quality_label})",
+                            'quality': quality_label,
+                            'ext': 'mp4',
+                            'url': url_stream
+                        })
 
         # Best Audio
         audio_stream = None
         for f in formats:
-            if f.get('vcodec') == 'none' and f.get('acodec') != 'none' and f.get('url'):
-                audio_stream = f.get('url')
+            url_stream = f.get('url')
+            if not url_stream or 'm3u8' in url_stream:
+                continue
+            if f.get('vcodec') == 'none' and f.get('acodec') != 'none':
+                audio_stream = url_stream
                 break
+        
+        if not audio_stream:
+            for f in formats:
+                url_stream = f.get('url')
+                if url_stream and 'm3u8' not in url_stream and f.get('acodec') != 'none':
+                    audio_stream = url_stream
+                    break
         
         if audio_stream:
             downloads.append({
-                'label': 'Audio Saja (MP3/M4A)',
+                'label': 'Audio Musik (MP3 / M4A)',
                 'quality': 'Audio',
-                'ext': 'm4a',
+                'ext': 'mp3',
                 'url': audio_stream
             })
 
@@ -324,6 +358,8 @@ def api_resolve():
             error_msg = 'Akun Instagram ini diprivat atau postingan ini membutuhkan login Instagram. Pastikan akun dan postingan bersifat publik.'
         elif 'Video unavailable' in error_msg:
             error_msg = 'Video tidak ditemukan atau bersifat privat.'
+        elif 'Sign in to confirm you’re not a bot' in error_msg:
+            error_msg = 'YouTube mendeteksi proteksi bot. Coba link YouTube lain atau coba lagi beberapa saat.'
         return jsonify({'success': False, 'message': error_msg}), 500
 
 @app.route('/api/download')
