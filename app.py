@@ -4,7 +4,7 @@ import json
 import urllib.parse
 import urllib.request
 import requests
-from flask import Flask, request, jsonify, render_template, redirect
+from flask import Flask, request, jsonify, render_template, redirect, Response
 from flask_cors import CORS
 import yt_dlp
 
@@ -91,15 +91,16 @@ def resolve_tiktok_tikwm(url):
 
             # Normal video (no watermark)
             play_url = d.get('play')
-            if play_url and not hd_url:
+            if play_url:
                 if play_url.startswith('/'):
                     play_url = 'https://www.tikwm.com' + play_url
-                downloads.insert(0, {
-                    'label': 'Video Standar (Tanpa Watermark)',
-                    'quality': '720p',
-                    'ext': 'mp4',
-                    'url': play_url
-                })
+                if play_url != hd_url:
+                    downloads.insert(1 if hd_url else 0, {
+                        'label': 'Video Standar (Tanpa Watermark)',
+                        'quality': '720p',
+                        'ext': 'mp4',
+                        'url': play_url
+                    })
             
             # Audio
             music_url = d.get('music')
@@ -127,6 +128,56 @@ def resolve_tiktok_tikwm(url):
     except Exception as e:
         print('TikWM resolver exception:', e)
     return None
+
+def is_direct_http_format(f):
+    """Ensure format is a direct downloadable HTTP/HTTPS file (not HLS/DASH manifest or storyboard)."""
+    url_stream = f.get('url') or ''
+    if not url_stream or not url_stream.startswith(('http://', 'https://')):
+        return False
+    protocol = (f.get('protocol') or 'https').lower()
+    if protocol not in ('http', 'https'):
+        return False
+    if '.m3u8' in url_stream or '.mpd' in url_stream:
+        return False
+    ext = (f.get('ext') or '').lower()
+    if ext in ('mhtml', 'vtt', 'srt', 'ttml', 'srv1', 'srv2', 'srv3', 'json3', 'jpg', 'jpeg', 'png', 'webp'):
+        return False
+    return True
+
+def is_muxed_video_format(f):
+    """Returns True ONLY if format is a direct HTTP video that includes audio (not video-only DASH)."""
+    if not is_direct_http_format(f):
+        return False
+    vcodec = f.get('vcodec')   # None means unknown (often progressive muxed!), 'none' means explicitly NO video
+    acodec = f.get('acodec')   # None means unknown (often progressive muxed!), 'none' means explicitly NO audio
+    video_ext = f.get('video_ext')
+    audio_ext = f.get('audio_ext')
+    container = (f.get('container') or '').lower()
+    format_note = (f.get('format_note') or '').lower()
+    format_id = str(f.get('format_id') or '').lower()
+
+    # Explicitly exclude video-only or audio-only streams
+    if vcodec == 'none' or acodec == 'none':
+        return False
+    if video_ext == 'none' or audio_ext == 'none':
+        return False
+    # Exclude DASH containers/formats unless both vcodec and acodec are explicitly present
+    has_explicit_both = bool(vcodec and vcodec != 'none' and acodec and acodec != 'none')
+    if ('dash' in container or format_id.startswith('dash')) and not has_explicit_both:
+        return False
+    if 'dash video' in format_note or 'video only' in format_note:
+        return False
+    return True
+
+def format_sort_key(f):
+    """Sort best quality muxed MP4 formats first."""
+    ext = (f.get('ext') or 'mp4').lower()
+    is_mp4 = 1 if ext == 'mp4' else 0
+    height = f.get('height') or 0
+    fid = str(f.get('format_id') or '').lower()
+    hd_bonus = 2 if fid == 'hd' else (1 if fid == 'sd' else 0)
+    tbr = f.get('tbr') or f.get('vbr') or 0
+    return (is_mp4, height, hd_bonus, tbr)
 
 def resolve_youtube(url):
     """Dedicated YouTube resolver that guarantees Video & MP3 downloads without bot issues"""
@@ -179,38 +230,37 @@ def resolve_youtube(url):
                 formats = info.get('formats') or []
                 seen_q = set()
 
-                # Progressive MP4 formats (has both video and audio)
-                for f in formats:
-                    u = f.get('url')
-                    if not u or 'm3u8' in u: continue
-                    v = f.get('vcodec', 'none')
-                    a = f.get('acodec', 'none')
-                    h = f.get('height')
-                    if v != 'none' and a != 'none':
-                        q = f"{h}p HD" if h and h >= 720 else (f"{h}p" if h else "MP4 Video")
-                        if q not in seen_q:
-                            seen_q.add(q)
-                            downloads.append({
-                                'label': f"Video MP4 ({q})",
-                                'quality': q,
-                                'ext': 'mp4',
-                                'url': u
-                            })
+                # Progressive MP4 formats (strictly BOTH video and audio, sorted highest quality first)
+                muxed_formats = [f for f in formats if is_muxed_video_format(f)]
+                muxed_formats.sort(key=format_sort_key, reverse=True)
 
-                # Best Audio
-                for f in formats:
+                for f in muxed_formats:
                     u = f.get('url')
-                    if not u or 'm3u8' in u: continue
-                    v = f.get('vcodec', 'none')
-                    a = f.get('acodec', 'none')
-                    if v == 'none' and a != 'none':
+                    h = f.get('height')
+                    ext = (f.get('ext') or 'mp4').lower()
+                    q = f"{h}p HD" if h and h >= 720 else (f"{h}p" if h else "MP4 Video")
+                    if q not in seen_q:
+                        seen_q.add(q)
                         downloads.append({
-                            'label': "Audio Musik (MP3 / M4A)",
-                            'quality': 'Audio',
-                            'ext': 'mp3',
+                            'label': f"Video {ext.upper()} ({q})",
+                            'quality': q,
+                            'ext': ext if ext in ('mp4', 'webm') else 'mp4',
                             'url': u
                         })
-                        break
+
+                # Best Audio
+                audio_formats = [
+                    f for f in formats
+                    if is_direct_http_format(f) and f.get('vcodec') == 'none' and f.get('acodec') and f.get('acodec') != 'none'
+                ]
+                audio_formats.sort(key=lambda f: f.get('abr') or f.get('tbr') or 0, reverse=True)
+                if audio_formats:
+                    downloads.append({
+                        'label': "Audio Musik (MP3 / M4A)",
+                        'quality': 'Audio',
+                        'ext': 'mp3',
+                        'url': audio_formats[0].get('url')
+                    })
     except Exception as e:
         print('yt-dlp youtube extraction error:', e)
 
@@ -293,13 +343,22 @@ def resolve_with_ytdlp(url, platform):
                 if not entry_thumb and entry.get('thumbnails'):
                     entry_thumb = entry.get('thumbnails')[-1].get('url')
                 
-                # Check formats in entry
+                # Check formats in entry (strictly prefer muxed video+audio format, never blind formats[-1]!)
                 entry_formats = entry.get('formats') or []
-                if not entry_url and entry_formats:
-                    best_f = entry_formats[-1]
-                    if best_f.get('url'):
+                if entry_formats:
+                    muxed_entry = [f for f in entry_formats if is_muxed_video_format(f)]
+                    if muxed_entry:
+                        muxed_entry.sort(key=format_sort_key, reverse=True)
+                        best_f = muxed_entry[0]
                         entry_url = best_f.get('url')
-                        entry_ext = best_f.get('ext') or entry_ext
+                        entry_ext = best_f.get('ext') or 'mp4'
+                    elif not entry_url:
+                        valid_entry = [f for f in entry_formats if is_direct_http_format(f) and f.get('vcodec') != 'none']
+                        if valid_entry:
+                            valid_entry.sort(key=format_sort_key, reverse=True)
+                            best_f = valid_entry[0]
+                            entry_url = best_f.get('url')
+                            entry_ext = best_f.get('ext') or entry_ext
                 
                 if not entry_url:
                     entry_url = entry_thumb
@@ -364,63 +423,72 @@ def resolve_with_ytdlp(url, platform):
         downloads = []
         seen_qualities = set()
 
-        # Try progressive formats first
-        for f in formats:
+        # Strictly prioritize muxed (video + audio together) progressive formats, highest quality first
+        muxed_formats = [f for f in formats if is_muxed_video_format(f)]
+        muxed_formats.sort(key=format_sort_key, reverse=True)
+
+        for f in muxed_formats:
             url_stream = f.get('url')
-            if not url_stream or 'm3u8' in url_stream or f.get('protocol', '').startswith('m3u8'):
-                continue
-                
-            vcodec = f.get('vcodec', 'none')
-            acodec = f.get('acodec', 'none')
-            ext = f.get('ext') or 'mp4'
+            ext = (f.get('ext') or 'mp4').lower()
             height = f.get('height')
-            
-            if vcodec != 'none' and acodec != 'none':
-                quality_label = f"{height}p HD" if height and height >= 720 else (f"{height}p" if height else "MP4 Video")
+            fid = str(f.get('format_id') or '').lower()
+
+            if height:
+                quality_label = f"{height}p HD" if height >= 720 else f"{height}p"
+            elif fid == 'hd':
+                quality_label = "HD"
+            elif fid == 'sd':
+                quality_label = "SD"
+            else:
+                quality_label = "MP4 Video"
+
+            if quality_label not in seen_qualities:
+                seen_qualities.add(quality_label)
+                downloads.append({
+                    'label': f"Video MP4 ({quality_label})",
+                    'quality': quality_label,
+                    'ext': ext if ext in ('mp4', 'webm', 'mov') else 'mp4',
+                    'url': url_stream
+                })
+
+        # Fallback to top-level info URL if yt-dlp provided a direct muxed URL there
+        if not downloads and info.get('url') and is_muxed_video_format(info):
+            downloads.append({
+                'label': "Video MP4 (HD)",
+                'quality': "HD",
+                'ext': info.get('ext') or 'mp4',
+                'url': info.get('url')
+            })
+
+        # Last resort: if platform truly only has DASH video-only streams, label it clearly
+        if not downloads:
+            video_only = [f for f in formats if is_direct_http_format(f) and f.get('vcodec') != 'none']
+            video_only.sort(key=format_sort_key, reverse=True)
+            for f in video_only:
+                url_stream = f.get('url')
+                height = f.get('height')
+                quality_label = f"{height}p" if height else "Video MP4"
                 if quality_label not in seen_qualities:
                     seen_qualities.add(quality_label)
                     downloads.append({
-                        'label': f"Video MP4 ({quality_label})",
-                        'quality': quality_label,
+                        'label': f"Video MP4 ({quality_label} - Tanpa Suara)",
+                        'quality': f"{quality_label} Video Only",
                         'ext': 'mp4',
                         'url': url_stream
                     })
 
-        # If no combined formats, pick best video streams
-        if not downloads:
-            for f in formats:
-                url_stream = f.get('url')
-                if not url_stream or 'm3u8' in url_stream:
-                    continue
-                vcodec = f.get('vcodec', 'none')
-                height = f.get('height')
-                if vcodec != 'none':
-                    quality_label = f"{height}p" if height else "Video MP4"
-                    if quality_label not in seen_qualities:
-                        seen_qualities.add(quality_label)
-                        downloads.append({
-                            'label': f"Video MP4 ({quality_label})",
-                            'quality': quality_label,
-                            'ext': 'mp4',
-                            'url': url_stream
-                        })
-
         # Best Audio
         audio_stream = None
-        for f in formats:
-            url_stream = f.get('url')
-            if not url_stream or 'm3u8' in url_stream:
-                continue
-            if f.get('vcodec') == 'none' and f.get('acodec') != 'none':
-                audio_stream = url_stream
-                break
-        
-        if not audio_stream:
-            for f in formats:
-                url_stream = f.get('url')
-                if url_stream and 'm3u8' not in url_stream and f.get('acodec') != 'none':
-                    audio_stream = url_stream
-                    break
+        audio_only = [
+            f for f in formats
+            if is_direct_http_format(f) and f.get('vcodec') == 'none' and f.get('acodec') and f.get('acodec') != 'none'
+        ]
+        audio_only.sort(key=lambda f: f.get('abr') or f.get('tbr') or 0, reverse=True)
+        if audio_only:
+            audio_stream = audio_only[0].get('url')
+        elif muxed_formats:
+            # Fallback to best muxed stream if no separate audio-only stream exists
+            audio_stream = muxed_formats[0].get('url')
         
         if audio_stream:
             downloads.append({
