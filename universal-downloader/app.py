@@ -151,15 +151,15 @@ def is_muxed_video_format(f):
     vcodec = f.get('vcodec')   # None means unknown (often progressive muxed!), 'none' means explicitly NO video
     acodec = f.get('acodec')   # None means unknown (often progressive muxed!), 'none' means explicitly NO audio
     video_ext = f.get('video_ext')
-    audio_ext = f.get('audio_ext')
     container = (f.get('container') or '').lower()
     format_note = (f.get('format_note') or '').lower()
     format_id = str(f.get('format_id') or '').lower()
 
-    # Explicitly exclude video-only or audio-only streams
+    # Explicitly exclude video-only (acodec == 'none') or audio-only (vcodec == 'none' / video_ext == 'none')
+    # NOTE: Do NOT check audio_ext == 'none' because yt-dlp ALWAYS sets audio_ext='none' on muxed video containers!
     if vcodec == 'none' or acodec == 'none':
         return False
-    if video_ext == 'none' or audio_ext == 'none':
+    if video_ext == 'none':
         return False
     # Exclude DASH containers/formats unless both vcodec and acodec are explicitly present
     has_explicit_both = bool(vcodec and vcodec != 'none' and acodec and acodec != 'none')
